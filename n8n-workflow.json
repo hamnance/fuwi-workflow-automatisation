@@ -1,0 +1,90 @@
+{
+  "name": "FU.WI BOOST — Reel & publication auto",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "fuwi-nouveau",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "fuwi-webhook-0001",
+      "name": "Webhook FU.WI",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [180, 320]
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $input.first().json || {};\nconst titre = b.titre || 'FU.WI BOOST';\nconst version = b.version || '';\nconst url = b.url || '';\nconst citation = b.citation || 'Garde le courage près de toi quand le doute arrive.';\nconst auteur = b.auteur || 'Ham Nance KAVUD';\nconst defi = b.defi || 'Respire trois fois et pose ta main sur ton cœur.';\nconst caption = '✦ ' + citation + '\\n— ' + auteur + '\\n\\n🌱 Défi du jour : ' + defi + '\\n\\n📲 ' + titre + (version ? ' v' + version : '') + '\\n' + url + '\\n\\n#FullWinner #FuWiBoost #Motivation #DefiDuJour';\nreturn [{ json: { caption, titre, version, url, citation, auteur, defi, date: new Date().toISOString() } }];"
+      },
+      "id": "fuwi-code-0002",
+      "name": "Préparer la légende",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [420, 320]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://api.telegram.org/bot' + $env.TELEGRAM_TOKEN + '/sendMessage' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ chat_id: $env.TELEGRAM_CHAT_ID, text: '🎬 Reel prêt à publier :\\n' + $json.caption }) }}",
+        "options": {}
+      },
+      "id": "fuwi-http-0003",
+      "name": "Notifier Telegram",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [660, 320],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.PUBLISH_WEBHOOK_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: $json.caption, titre: $json.titre, version: $json.version, url: $json.url }) }}",
+        "options": {}
+      },
+      "id": "fuwi-http-0004",
+      "name": "Publier (webhook)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [900, 320],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+      "respondWith": "json",
+      "responseBody": "={{ { statut: 'file_attente', caption: $json.caption, date: $json.date } }}",
+      "options": {}
+    },
+      "id": "fuwi-respond-0005",
+      "name": "Répondre au webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1140, 320]
+    }
+  ],
+  "connections": {
+    "Webhook FU.WI": {
+      "main": [[{ "node": "Préparer la légende", "type": "main", "index": 0 }]]
+    },
+    "Préparer la légende": {
+      "main": [[{ "node": "Notifier Telegram", "type": "main", "index": 0 }]]
+    },
+    "Notifier Telegram": {
+      "main": [[{ "node": "Publier (webhook)", "type": "main", "index": 0 }]]
+    },
+    "Publier (webhook)": {
+      "main": [[{ "node": "Répondre au webhook", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" },
+  "active": false,
+  "pinData": {},
+  "meta": {}
+}

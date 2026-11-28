@@ -1,0 +1,53 @@
+name: Annonce Release → n8n
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  annonce:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Envoyer la pensée du jour à n8n
+        env:
+          N8N_WEBHOOK_URL: ${{ secrets.N8N_WEBHOOK_URL }}
+          VERSION: ${{ github.event.release.tag_name || 'manuel' }}
+          URL_SITE: ${{ github.event.release.html_url }}
+          TITRE: ${{ github.event.release.name || github.event.repository.name }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          from datetime import date
+          from pathlib import Path
+
+          citation, auteur, defi = "", "FU.WI BOOST", "Respire trois fois."
+          fichier = Path("mindboost/content.json")
+          if fichier.exists():
+              donnees = json.loads(fichier.read_text(encoding="utf-8"))
+              graine = (date.today() - date(2024, 1, 1)).days
+              motivation = donnees["motivations"][graine % len(donnees["motivations"])]
+              challenge = donnees["challenges"][(graine + 7) % len(donnees["challenges"])]
+              citation, auteur, defi = motivation["t"], motivation["a"], challenge["t"]
+
+          charge = {
+              "titre": os.environ["TITRE"],
+              "version": os.environ["VERSION"],
+              "url": os.environ.get("URL_SITE", ""),
+              "citation": citation,
+              "auteur": auteur,
+              "defi": defi,
+          }
+          requete = urllib.request.Request(
+              os.environ["N8N_WEBHOOK_URL"],
+              data=json.dumps(charge, ensure_ascii=False).encode("utf-8"),
+              headers={"Content-Type": "application/json"},
+              method="POST",
+          )
+          print(urllib.request.urlopen(requete, timeout=20).read().decode("utf-8", "replace"))
+          PY
