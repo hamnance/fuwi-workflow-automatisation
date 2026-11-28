@@ -10,7 +10,7 @@ Ce dossier contient un workflow complet : **pensée du jour → visuel IA → vo
 | `scripts/generate_reel.py` | Crée l’image 1080×1920, la voix off (edge-tts) et le MP4 avec FFmpeg. |
 | `scripts/notifier.py` | Envoie le contenu au webhook n8n. |
 | `n8n-workflow.json` | Workflow n8n importable : réception → légende → notification Telegram → publication → réponse. |
-| `.github/workflows/fuwi-release-announce.yml` | À copier à la racine du dépôt GitHub : annonce automatique à chaque Release. |
+| `templates/fuwi-release-announce.yml` | À copier dans `.github/workflows/` du dépôt GitHub : annonce automatique à chaque Release. (Le ZIP contient déjà la version au bon emplacement.) |
 | `requirements.txt` | Dépendances Python gratuites. |
 
 ## 1. Installer une fois
@@ -75,7 +75,7 @@ Programme manuellement : `sortie/legende.txt` + le MP4. Plan gratuit Buffer ≈ 
 
 ## 5. Annoncer automatiquement chaque Release GitHub
 
-1. Copie `.github/workflows/fuwi-release-announce.yml` dans `.github/workflows/` **à la racine du dépôt qui contient `mindboost/`**.
+1. Copie `templates/fuwi-release-announce.yml` dans `.github/workflows/` **à la racine du dépôt qui contient `mindboost/`**.
 2. Dans le dépôt : **Settings → Secrets and variables → Actions → New repository secret** :
    - nom `N8N_WEBHOOK_URL`, valeur = URL du webhook n8n.
 3. Crée une Release `v2.1` : le workflow lit la pensée du jour, envoie tout à n8n, qui prépare la légende et la publie.
